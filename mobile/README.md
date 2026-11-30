@@ -77,9 +77,16 @@ Insert inside the top-level `<dict>`:
     </array>
   </dict>
 </array>
+<key>FlutterDeepLinkingEnabled</key>
+<false/>
 <key>NSCameraUsageDescription</key>
 <string>FamilyBoard uses the camera to scan the QR pairing code shown on your FamilyBoard.</string>
 ```
+
+`FlutterDeepLinkingEnabled` must stay `false`: without it Flutter hands the
+whole `familyboard://pair?...` URL to go_router as a route, which has no match
+and shows "Page Not Found". The link only needs to open the app; pairing runs
+through the in-app scanner.
 
 ### Android — `android/app/src/main/AndroidManifest.xml`
 
