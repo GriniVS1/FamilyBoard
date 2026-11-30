@@ -2,4 +2,6 @@
 <resources>
     <color name="ic_launcher_background">#FAF7F2</color>
     <color name="launch_background_color">#FAF7F2</color>
+    <color name="splash_ring">#1B1F3B</color>
+    <color name="splash_dot">#E6745A</color>
 </resources>

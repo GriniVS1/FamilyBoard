@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wall is served over plain HTTP on the home LAN (http://<LAN-IP>:3000,
+     http://<host>.local:3000). Domain configs cannot match IP ranges, so
+     cleartext is allowed app-wide; HTTPS endpoints (relay, broker) are unaffected
+     and still only trust the system CAs. iOS ATS exempts LAN IPs and .local the
+     same way. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
