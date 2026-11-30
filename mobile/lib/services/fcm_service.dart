@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../models/notification_payload.dart';
@@ -28,14 +29,22 @@ class FcmService {
   FcmService({ApiClientFactory? clientFactory})
     : _clientFactory = clientFactory ?? const ApiClientFactory();
 
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final ApiClientFactory _clientFactory;
+
+  /// False when the build shipped without a Firebase config (see `main`):
+  /// every call below is then a no-op, so the app runs without push.
+  bool get _available => Firebase.apps.isNotEmpty;
+
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
   /// Asks the OS for notification permission.
   ///
   /// On iOS this shows the system dialog. On Android 13+ the system dialog
   /// also appears. Returns true only when the user grants authorization.
   Future<bool> requestPermission() async {
+    if (!_available) {
+      return false;
+    }
     final NotificationSettings settings = await _messaging.requestPermission(
       alert: true,
       badge: true,
@@ -48,6 +57,9 @@ class FcmService {
 
   /// Returns the current permission status without prompting.
   Future<bool> hasPermission() async {
+    if (!_available) {
+      return false;
+    }
     final NotificationSettings settings = await _messaging
         .getNotificationSettings();
     return settings.authorizationStatus == AuthorizationStatus.authorized ||
@@ -56,6 +68,9 @@ class FcmService {
 
   /// Returns the FCM registration token for this device, or null on failure.
   Future<String?> getToken() async {
+    if (!_available) {
+      return null;
+    }
     try {
       if (Platform.isIOS) {
         // Request APNs token first; FCM token won't be available without it.
@@ -94,6 +109,9 @@ class FcmService {
   void subscribeToForegroundMessages(
     void Function(NotificationPayload payload) onReceive,
   ) {
+    if (!_available) {
+      return;
+    }
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       final Map<String, String> data = message.data.cast<String, String>();
       onReceive(NotificationPayload.fromData(data));
@@ -103,6 +121,9 @@ class FcmService {
   /// Returns the [NotificationPayload] that launched the app from a cold
   /// start (app was terminated), or null if the app was opened normally.
   Future<NotificationPayload?> getInitialMessage() async {
+    if (!_available) {
+      return null;
+    }
     final RemoteMessage? message = await _messaging.getInitialMessage();
     if (message == null) {
       return null;
@@ -116,6 +137,9 @@ class FcmService {
   void subscribeToOpenedMessages(
     void Function(NotificationPayload payload) onOpen,
   ) {
+    if (!_available) {
+      return;
+    }
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       onOpen(NotificationPayload.fromData(message.data.cast<String, String>()));
     });

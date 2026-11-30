@@ -10,8 +10,9 @@ family member a phone-sized view of today's events, chores, and to-dos.
 The Dart code in `lib/` was hand-authored. The native iOS and Android project
 shells ARE checked in (including the hand-wired `Runner.xcodeproj`: bundle ID
 `com.familyboard.familyboardMobile`, entitlements, deployment target 18.0,
-`GoogleService-Info.plist` reference) — do NOT re-run `flutter create`, it
-overwrites the wiring. After you clone:
+`GoogleService-Info.plist` reference; Android: same application ID, manifest,
+signing hook) — do NOT re-run `flutter create`, it overwrites the wiring.
+After you clone:
 
 ```bash
 # Install Flutter 3.x — https://docs.flutter.dev/get-started/install
@@ -26,7 +27,10 @@ The Firebase config files are gitignored and must be dropped in manually:
 already referenced by the Xcode project — placing it on disk is enough.
 
 For building and uploading the iOS app to TestFlight see
-[`docs/testflight-upload.md`](../docs/testflight-upload.md).
+[`docs/testflight-upload.md`](../docs/testflight-upload.md); for the Android
+app (Play Console internal test, upload keystore, Firebase Android app) see
+[`docs/android-play-release.md`](../docs/android-play-release.md). Android
+builds without `google-services.json` too — push is then disabled.
 
 ### Brand the launcher icons (one extra step)
 
@@ -83,16 +87,9 @@ Insert inside the top-level `<dict>`:
 
 ### Android — `android/app/src/main/AndroidManifest.xml`
 
-Inside the existing `<activity android:name=".MainActivity" ...>`, add:
-
-```xml
-<intent-filter android:autoVerify="false">
-  <action android:name="android.intent.action.VIEW" />
-  <category android:name="android.intent.category.DEFAULT" />
-  <category android:name="android.intent.category.BROWSABLE" />
-  <data android:scheme="familyboard" android:host="pair" />
-</intent-filter>
-```
+Already in git: a `familyboard` VIEW/BROWSABLE intent filter on
+`MainActivity`, with `flutter_deeplinking_enabled` off — the link only opens
+the app, pairing runs through the in-app scanner.
 
 > M2.1 only uses the camera-scanner route into the pair flow; the
 > `familyboard://pair?...` deep link is recognised end-to-end in M2.2 once the
@@ -109,12 +106,9 @@ the wall's `_familyboard._tcp` mDNS service (`package:nsd`) — see
 
 ### Android — `android/app/src/main/AndroidManifest.xml`
 
-`package:nsd` needs multicast to receive mDNS replies. Add next to the
-existing `INTERNET` permission:
-
-```xml
-<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-```
+Already in git: `CHANGE_WIFI_MULTICAST_STATE` next to `INTERNET` —
+`package:nsd` needs a multicast lock to receive mDNS replies. Cleartext HTTP
+to the wall is allowed by `res/xml/network_security_config.xml`.
 
 ### iOS — `ios/Runner/Info.plist`
 

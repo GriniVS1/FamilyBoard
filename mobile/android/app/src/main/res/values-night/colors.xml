@@ -2,4 +2,5 @@
 <resources>
     <!-- Matches FamilyBoardTheme's dark scaffold background (lib/theme.dart _bgDark). -->
     <color name="launch_background_color">#10131F</color>
+    <color name="splash_ring">#FAF7F2</color>
 </resources>

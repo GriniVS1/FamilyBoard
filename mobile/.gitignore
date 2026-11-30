@@ -35,11 +35,17 @@ android/.cxx/
 android/app/release/
 android/app/debug/
 android/app/profile/
-android/gradle/
+android/.kotlin/
+# Wrapper scripts + jar are injected by the Flutter tool; the committed
+# gradle-wrapper.properties pins the Gradle version.
+android/gradle/wrapper/gradle-wrapper.jar
 android/gradlew
 android/gradlew.bat
-android/key.properties
 android/**/GeneratedPluginRegistrant.java
+# Release signing — never commit (see docs/android-play-release.md)
+android/key.properties
+**/*.jks
+**/*.keystore
 
 # macOS / Linux / Windows desktop targets (we only build iOS + Android)
 macos/

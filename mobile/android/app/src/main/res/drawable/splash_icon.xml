@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ system splash icon: the launch bullseye as a vector, sized like
+     launch_image (168dp canvas) inside the 288dp splash slot. Geometry mirrors
+     bullseye() in scripts/generate-app-icons.mjs; the ring color flips via
+     values-night. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:pathData="M108.72,144 a35.28,35.28 0 1,0 70.56,0 a35.28,35.28 0 1,0 -70.56,0"
+        android:strokeColor="@color/splash_ring"
+        android:strokeWidth="12.6" />
+    <path
+        android:pathData="M131.4,144 a12.6,12.6 0 1,0 25.2,0 a12.6,12.6 0 1,0 -25.2,0"
+        android:fillColor="@color/splash_dot" />
+</vector>

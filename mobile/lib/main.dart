@@ -13,10 +13,16 @@ void main() async {
   // google-services.json (Android) and GoogleService-Info.plist (iOS)
   // automatically. Run `flutterfire configure` if you need platform-specific
   // overrides — that generates firebase_options.dart.
-  await Firebase.initializeApp();
-
-  // Must be registered before runApp so the background isolate can find it.
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  //
+  // Both config files are per-machine and gitignored. A build without one must
+  // still start; FcmService then reports push as unavailable.
+  try {
+    await Firebase.initializeApp();
+    // Must be registered before runApp so the background isolate can find it.
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  } on Exception catch (err) {
+    debugPrint('Firebase unavailable, push disabled: $err');
+  }
 
   runApp(
     ProviderScope(
