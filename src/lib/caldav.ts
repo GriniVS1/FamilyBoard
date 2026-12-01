@@ -431,7 +431,6 @@ export async function pullCaldavForMember(memberId: string): Promise<SyncCounts>
           startsAt,
           endsAt: normalizeEnd(endsAt, startsAt, allDay),
           allDay,
-          source: "CALDAV",
           caldavEtag: obj.etag ?? null,
           caldavHref: obj.url,
           caldavSyncedAt: new Date(),

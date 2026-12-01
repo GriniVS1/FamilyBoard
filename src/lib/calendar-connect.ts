@@ -3,7 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { AppError } from "./api";
 import { db } from "./db";
-import { buildAuthorizeUrl, getOAuth2Client } from "./google";
+import { buildAuthorizeUrl, revokeGoogleToken } from "./google";
 import { decryptToken, encryptToken } from "./crypto";
 import { env, googleConfigured, brokerConfigured } from "./env";
 import { getAuthorizeUrlAsync, isMicrosoftConfigured } from "./microsoft";
@@ -145,12 +145,26 @@ export async function disconnectGoogle(memberId: string): Promise<void> {
   const member = await findMemberOrThrow(memberId);
 
   if (member.googleRefreshTokenEnc) {
-    try {
-      const refreshToken = decryptToken(member.googleRefreshTokenEnc);
-      const client = getOAuth2Client();
-      await client.revokeToken(refreshToken);
-    } catch {
-      // best-effort revoke
+    // Revoking ends the grant for the whole Google account, so keep it while
+    // another member on this wall is still linked to the same account.
+    const sharedWithOtherMember =
+      member.googleEmail !== null &&
+      (await db.member.count({
+        where: {
+          id: { not: memberId },
+          googleEmail: member.googleEmail,
+          googleRefreshTokenEnc: { not: null },
+        },
+      })) > 0;
+    if (!sharedWithOtherMember) {
+      try {
+        await revokeGoogleToken(decryptToken(member.googleRefreshTokenEnc));
+      } catch (err) {
+        console.warn(
+          "[calendar] google revoke failed",
+          err instanceof Error ? err.message : err,
+        );
+      }
     }
   }
 
