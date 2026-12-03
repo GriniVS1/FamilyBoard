@@ -113,8 +113,7 @@ class FcmService {
       return;
     }
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      final Map<String, String> data = message.data.cast<String, String>();
-      onReceive(NotificationPayload.fromData(data));
+      onReceive(_payloadOf(message));
     });
   }
 
@@ -128,7 +127,7 @@ class FcmService {
     if (message == null) {
       return null;
     }
-    return NotificationPayload.fromData(message.data.cast<String, String>());
+    return _payloadOf(message);
   }
 
   /// Wires a listener for notification taps when the app is in the background
@@ -141,7 +140,15 @@ class FcmService {
       return;
     }
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      onOpen(NotificationPayload.fromData(message.data.cast<String, String>()));
+      onOpen(_payloadOf(message));
     });
   }
+}
+
+NotificationPayload _payloadOf(RemoteMessage message) {
+  return NotificationPayload.fromData(
+    message.data.cast<String, String>(),
+    notificationTitle: message.notification?.title,
+    notificationBody: message.notification?.body,
+  );
 }
