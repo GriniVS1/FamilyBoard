@@ -439,7 +439,6 @@ export async function pullForMicrosoftMember(memberId: string): Promise<SyncCoun
             startsAt,
             endsAt,
             allDay,
-            source: "MICROSOFT",
             microsoftCalendarId: calendarId,
             microsoftEtag: etag,
             microsoftSyncedAt: new Date(),

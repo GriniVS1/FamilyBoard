@@ -102,6 +102,9 @@ export async function pullForMember(memberId: string): Promise<SyncCounts> {
       continue;
     }
 
+    // `source` is only set on create: a LOCAL event we pushed comes back here
+    // under its googleEventId and must stay LOCAL, or it turns read-only on
+    // the wall and later local edits stop being pushed.
     await db.event.upsert({
       where: { memberId_googleEventId: { memberId, googleEventId: ev.id } },
       update: {
@@ -111,7 +114,6 @@ export async function pullForMember(memberId: string): Promise<SyncCounts> {
         startsAt: start.date,
         endsAt: end.date,
         allDay: start.allDay,
-        source: "GOOGLE",
         googleCalendarId: "primary",
       },
       create: {

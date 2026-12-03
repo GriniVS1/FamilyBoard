@@ -60,6 +60,25 @@ export async function fetchUserInfo(accessToken: string): Promise<UserInfo> {
   return { email: json.email };
 }
 
+// Revocation needs no client credentials, so this also works on broker devices,
+// where getOAuth2Client() throws. Google drops the whole grant for this client
+// and account, which ends every other link to the same account as well.
+export async function revokeGoogleToken(token: string): Promise<void> {
+  const res = await fetch("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) {
+    throw new AppError(
+      `Google token revoke failed (${res.status})`,
+      "GOOGLE_REVOKE_FAILED",
+      502,
+    );
+  }
+}
+
 // Mint an access token from a refresh token via the OAuth broker. Shipped
 // devices have no local client secret, so they can't do the refresh grant
 // themselves — the broker (which holds the vendor secret) does it for them.
