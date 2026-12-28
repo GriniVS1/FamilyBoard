@@ -126,6 +126,9 @@ class Session {
   /// The base URL [ApiClientFactory.authenticated] should actually dial.
   String get effectiveUrl => activeUrl ?? serverUrl;
 
+  /// True while API calls go through the cloud relay instead of the LAN.
+  bool get isOnRelay => activeUrl != null && activeUrl == remoteUrl;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'serverUrl': serverUrl,
     'token': token,

@@ -427,6 +427,8 @@
   "@calendarSetupErrorMicrosoftNotConfigured": {},
   "calendarSetupErrorBrokerUnreachable": "Der Verbindungsdienst ist gerade nicht erreichbar. Versuche es später erneut.",
   "@calendarSetupErrorBrokerUnreachable": {},
+  "calendarSetupErrorLanRequired": "Google und Outlook lassen sich nur im selben WLAN wie das FamilyBoard verbinden. Bist du schon im WLAN, erlaube der App in den Handy-Einstellungen den Zugriff auf das lokale Netzwerk.",
+  "@calendarSetupErrorLanRequired": {},
   "calendarSetupErrorGeneric": "Kalender konnte nicht verbunden werden. Versuche es erneut.",
   "@calendarSetupErrorGeneric": {},
   "calendarSetupLaunchError": "Der Browser konnte nicht geöffnet werden.",

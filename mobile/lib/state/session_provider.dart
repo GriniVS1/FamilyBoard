@@ -386,11 +386,7 @@ class SessionNotifier extends Notifier<SessionState>
   /// verified match — no user action involved.
   Future<void> _maybeReturnToLan() async {
     final Session? current = state.session;
-    if (current == null || current.activeUrl == null) {
-      return;
-    }
-    if (current.activeUrl != current.remoteUrl) {
-      // activeUrl is set but isn't the relay — nothing to flip back from.
+    if (current == null || !current.isOnRelay) {
       return;
     }
     final RecoveredConnection? lan = await ref
@@ -400,6 +396,24 @@ class SessionNotifier extends Notifier<SessionState>
       return;
     }
     await applyRecoveredConnection(lan);
+  }
+
+  /// The session to use for a call that only works on the wall's own network,
+  /// or null if the wall can't be reached there. When the session is pinned to
+  /// the relay, looks for the wall on the LAN first and flips back on a match.
+  Future<Session?> sessionOnLan() async {
+    final Session? current = state.session;
+    if (current == null || !current.isOnRelay) {
+      return current;
+    }
+    final RecoveredConnection? lan = await ref
+        .read(connectionRecoveryServiceProvider)
+        .findLan(current);
+    if (lan == null) {
+      return null;
+    }
+    await applyRecoveredConnection(lan);
+    return state.session;
   }
 
   Future<void> clear() async {

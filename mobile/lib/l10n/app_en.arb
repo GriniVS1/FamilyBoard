@@ -468,6 +468,8 @@
   "@calendarSetupErrorMicrosoftNotConfigured": {},
   "calendarSetupErrorBrokerUnreachable": "Couldn't reach the connection service. Try again later.",
   "@calendarSetupErrorBrokerUnreachable": {},
+  "calendarSetupErrorLanRequired": "Google and Outlook can only be connected on the same Wi-Fi as the FamilyBoard. If you're already on it, allow the app to access the local network in your phone's settings.",
+  "@calendarSetupErrorLanRequired": {},
   "calendarSetupErrorGeneric": "Couldn't connect the calendar. Try again.",
   "@calendarSetupErrorGeneric": {},
   "calendarSetupLaunchError": "Couldn't open the browser.",

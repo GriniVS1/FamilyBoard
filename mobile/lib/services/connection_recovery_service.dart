@@ -47,10 +47,11 @@ class RecoveredConnection {
 /// good enough odds for a single-family, one-wall household, and refuses to
 /// guess when it isn't sure.
 ///
-/// Throttled to at most one attempt per [minInterval] — shared across
-/// [recover] and [probeLan] — so a burst of failing requests (e.g. several
-/// screens refreshing at once after the wall's IP changes, or a flurry of
-/// app-resume events) doesn't trigger a discovery storm.
+/// Throttled to at most one attempt per [minInterval], shared across
+/// [recover] and [probeLan] (but not [findLan]), so a burst of failing
+/// requests (e.g. several screens refreshing at once after the wall's IP
+/// changes, or a flurry of app-resume events) doesn't trigger a discovery
+/// storm.
 class ConnectionRecoveryService {
   ConnectionRecoveryService({
     IdentityService? identityService,
@@ -96,7 +97,22 @@ class ConnectionRecoveryService {
     if (_shouldThrottle()) {
       return null;
     }
+    return _tryKnownLan(session);
+  }
 
+  /// LAN lookup for an action the user just tapped that only works on the
+  /// wall's own network (OAuth connect). Unlike [probeLan] it ignores the
+  /// throttle, since a background probe seconds ago must not turn into a
+  /// false "you're not at home", and it falls back to mDNS in case the wall's
+  /// IP changed while the session was pinned to the relay.
+  Future<RecoveredConnection?> findLan(Session session) async {
+    if (await _isOnCellularOnly()) {
+      return null;
+    }
+    return await _tryKnownLan(session) ?? await _tryMdns(session);
+  }
+
+  Future<RecoveredConnection?> _tryKnownLan(Session session) async {
     final IdentityResult? direct = await _identity.fetch(session.serverUrl);
     if (direct != null &&
         _matches(session.installationId, direct.installationId)) {
@@ -105,20 +121,7 @@ class ConnectionRecoveryService {
         installationId: direct.installationId,
       );
     }
-
-    final String? altUrl = session.altUrl;
-    if (altUrl == null || altUrl.isEmpty) {
-      return null;
-    }
-    final IdentityResult? viaAlt = await _identity.fetch(altUrl);
-    if (viaAlt == null ||
-        !_matches(session.installationId, viaAlt.installationId)) {
-      return null;
-    }
-    return RecoveredConnection(
-      serverUrl: altUrl,
-      installationId: viaAlt.installationId,
-    );
+    return _tryAlt(session);
   }
 
   bool _shouldThrottle() {
@@ -141,6 +144,21 @@ class ConnectionRecoveryService {
       return results.contains(ConnectivityResult.wifi);
     } on Object {
       return true;
+    }
+  }
+
+  /// Deliberately narrower than `!_isOnWifi()`: a VPN into the home network
+  /// can reach the wall without Wi-Fi, so only plain cellular skips the probe.
+  Future<bool> _isOnCellularOnly() async {
+    try {
+      final List<ConnectivityResult> results = await _connectivity
+          .checkConnectivity();
+      return results.isNotEmpty &&
+          results.every(
+            (ConnectivityResult r) => r == ConnectivityResult.mobile,
+          );
+    } on Object {
+      return false;
     }
   }
 
