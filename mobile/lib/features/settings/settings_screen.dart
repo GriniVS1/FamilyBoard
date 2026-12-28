@@ -473,21 +473,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     return true;
   }
 
-  Future<void> _connectGoogle() async {
-    final Session? session = ref.read(sessionProvider).session;
-    if (session == null) {
+  Future<void> _connectGoogle() => _connectOAuth(
+    (CalendarSetupService service, Session session) =>
+        service.connectGoogle(session),
+  );
+
+  Future<void> _connectMicrosoft() => _connectOAuth(
+    (CalendarSetupService service, Session session) =>
+        service.connectMicrosoft(session),
+  );
+
+  Future<void> _connectOAuth(
+    Future<String> Function(CalendarSetupService service, Session session)
+    requestAuthorizeUrl,
+  ) async {
+    if (ref.read(sessionProvider).session == null) {
       return;
     }
     setState(() => _providerActionBusy = true);
     try {
-      final String url = await ref
-          .read(calendarSetupServiceProvider)
-          .connectGoogle(session);
+      final Session? session = await ref
+          .read(sessionProvider.notifier)
+          .sessionOnLan();
+      if (!mounted) {
+        return;
+      }
+      if (session == null) {
+        throw const CalendarSetupException(CalendarSetupErrorCode.lanRequired);
+      }
+      final String url = await requestAuthorizeUrl(
+        ref.read(calendarSetupServiceProvider),
+        session,
+      );
       await _launchAuthorizeUrl(url);
     } on CalendarSetupSessionRevokedException {
       await ref.read(sessionProvider.notifier).clear();
     } on CalendarSetupException catch (err) {
-      _showCalendarError(err);
+      _showCalendarError(_explainRelayFailure(err));
     } finally {
       if (mounted) {
         setState(() => _providerActionBusy = false);
@@ -495,26 +517,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
-  Future<void> _connectMicrosoft() async {
-    final Session? session = ref.read(sessionProvider).session;
-    if (session == null) {
-      return;
+  /// A LAN call that fails at network level is retried over the relay, where
+  /// the wall reports the refused LAN-only sign-in as an unreachable broker.
+  CalendarSetupException _explainRelayFailure(CalendarSetupException err) {
+    if (mounted &&
+        err.code == CalendarSetupErrorCode.brokerUnreachable &&
+        (ref.read(sessionProvider).session?.isOnRelay ?? false)) {
+      return const CalendarSetupException(CalendarSetupErrorCode.lanRequired);
     }
-    setState(() => _providerActionBusy = true);
-    try {
-      final String url = await ref
-          .read(calendarSetupServiceProvider)
-          .connectMicrosoft(session);
-      await _launchAuthorizeUrl(url);
-    } on CalendarSetupSessionRevokedException {
-      await ref.read(sessionProvider.notifier).clear();
-    } on CalendarSetupException catch (err) {
-      _showCalendarError(err);
-    } finally {
-      if (mounted) {
-        setState(() => _providerActionBusy = false);
-      }
-    }
+    return err;
   }
 
   Future<void> _launchAuthorizeUrl(String url) async {
@@ -667,6 +678,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       SnackBar(
         content: Text(_calendarErrorMessage(err)),
         behavior: SnackBarBehavior.floating,
+        duration: err.code == CalendarSetupErrorCode.lanRequired
+            ? const Duration(seconds: 10)
+            : const Duration(seconds: 4),
       ),
     );
   }
@@ -682,6 +696,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         return l10n.calendarSetupErrorMicrosoftNotConfigured;
       case CalendarSetupErrorCode.brokerUnreachable:
         return l10n.calendarSetupErrorBrokerUnreachable;
+      case CalendarSetupErrorCode.lanRequired:
+        return l10n.calendarSetupErrorLanRequired;
       case CalendarSetupErrorCode.unknown:
         return l10n.calendarSetupErrorGeneric;
     }

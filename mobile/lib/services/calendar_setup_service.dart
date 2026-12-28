@@ -18,6 +18,10 @@ enum CalendarSetupErrorCode {
   googleNotConfigured,
   microsoftNotConfigured,
   brokerUnreachable,
+
+  /// Google/Microsoft sign-in ends with a redirect to the wall's LAN address,
+  /// so it can't be started while the phone only reaches the wall remotely.
+  lanRequired,
   unknown,
 }
 
@@ -40,6 +44,8 @@ CalendarSetupErrorCode _mapErrorCode(String? code) {
       return CalendarSetupErrorCode.microsoftNotConfigured;
     case 'BROKER_UNREACHABLE':
       return CalendarSetupErrorCode.brokerUnreachable;
+    case 'LAN_REQUIRED':
+      return CalendarSetupErrorCode.lanRequired;
     default:
       return CalendarSetupErrorCode.unknown;
   }
@@ -132,8 +138,8 @@ class CalendarSetupService {
     final Response<Object?> response;
     try {
       response = await dio.get<Object?>('/api/mobile/calendar$subpath');
-    } on DioException {
-      throw const CalendarSetupException(CalendarSetupErrorCode.unknown);
+    } on DioException catch (err) {
+      throw _fromDioException(err);
     }
     _guard(response, expected: 200);
     return response;
@@ -151,11 +157,21 @@ class CalendarSetupService {
         '/api/mobile/calendar$subpath',
         data: body,
       );
-    } on DioException {
-      throw const CalendarSetupException(CalendarSetupErrorCode.unknown);
+    } on DioException catch (err) {
+      throw _fromDioException(err);
     }
     _guard(response, expected: 200);
     return response;
+  }
+
+  /// [ApiClientFactory] makes Dio throw on 5xx, but the wall still sends its
+  /// error envelope then (`BROKER_UNREACHABLE` is a 502).
+  CalendarSetupException _fromDioException(DioException err) {
+    final Response<Object?>? response = err.response;
+    final String? rawCode = response == null
+        ? null
+        : _errorCodeFromResponse(response);
+    return CalendarSetupException(_mapErrorCode(rawCode), rawCode: rawCode);
   }
 
   void _guard(Response<Object?> response, {required int expected}) {
